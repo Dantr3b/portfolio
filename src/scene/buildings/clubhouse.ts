@@ -87,12 +87,22 @@ function door(
   width: number,
   h: number,
   side = false,
-  garage = false,
+  style: 'single' | 'double' | 'garage' = 'single',
 ) {
+  const garage = style === 'garage'
   function bar(p: string, u: number, v: number, w: number, height: number, d: number) {
     k.box(p, x + (side ? -d : u), y + v, z + (side ? u : d), w, height, 0.07, side ? -Math.PI / 2 : 0)
   }
   bar(black, 0, h / 2, width + 0.18, h + 0.1, 0.08)
+  if (style === 'double') {
+    for (const s of [-1, 1]) {
+      bar('#43494d', (s * width) / 4, h / 2, width / 2 - 0.05, h - 0.08, 0.127)
+      bar('#383e42', (s * width) / 4, 0.2, width / 2 - 0.16, 0.26, 0.137)
+      bar(steel, s * 0.13, h * 0.4, 0.034, 0.42, 0.19)
+      for (const v of [0.14, 0.5, 0.86]) bar(steel, s * (width / 2 - 0.05), h * v, 0.05, 0.13, 0.14)
+    }
+    return
+  }
   bar(garage ? '#252a2d' : '#43494d', 0, h * 0.5, width - 0.06, h - 0.06, 0.127)
   if (garage) {
     for (let i = 0.1; i < h; i += 0.19) bar('#34383a', 0, i, width - 0.05, 0.024, 0.17)
@@ -107,9 +117,9 @@ function door(
 // The opposite end of the service bays faces the paddock. Distances along
 // this façade are measured left to right when viewed from the trucks.
 const serviceBays = [
-  { u: -3.49, width: 1.97, height: 2.74, label: 'ATELIER' },
-  { u: 3.86, width: 2.45, height: 2.75, label: 'HANGAR' },
-]
+  { u: -3.49, width: 1.97, height: 2.74, label: 'ATELIER', style: 'double' },
+  { u: 3.86, width: 2.45, height: 2.75, label: 'HANGAR', style: 'garage' },
+] as const
 const recess = 0.78
 function serviceFacade(root: T.Group, glass: T.Material) {
   const k = new Kit(root, 'Façade paddock', half, slab, 0, Math.PI / 2)
@@ -122,15 +132,13 @@ function serviceFacade(root: T.Group, glass: T.Material) {
     if (!bottom) k.box(black, center, 0.099, 0, right - left, 0.198, 0.09)
   }
   let edge = -depth
-  for (const { u, width: w, height: h, label } of serviceBays) {
+  for (const { u, width: w, height: h, label, style } of serviceBays) {
     const left = u - w / 2,
       right = u + w / 2
     wall(edge, left, 0)
     wall(left, right, h)
     edge = right
-    k.box('#101518', u, h / 2, -recess + 0.04, w, h, 0.08)
     k.box('#494949', u, 0.023, -recess / 2, w, 0.05, recess + 0.09)
-    k.box(led, u, h - 0.072, -0.42, w * 0.72, 0.033, 0.076)
     for (const x of [left, right]) {
       k.box('#252b2e', x, h / 2, -0.33, 0.102, h, 0.79)
       k.box(steel, x, h / 2, 0.081, 0.017, h, 0.023)
@@ -143,13 +151,28 @@ function serviceFacade(root: T.Group, glass: T.Material) {
       [u, h + 0.237, 0.065],
       [1.04, 0.218, 1],
     )
-    // Folded door leaf with its handle on the jamb.
-    k.box('#282d30', right - 0.12, 1.31, -0.16, 0.071, 2.6, 0.96)
-    k.box(steel, right - 0.171, 1.09, 0.204, 0.044, 0.32, 0.034)
+    // Closed, set just behind the jambs.
+    door(k, u, 0, -0.2, w, h, false, style)
     k.box('#e29444', left - 0.158, h + 0.18, 0.095, 0.07, 0.155, 0.095)
   }
   wall(edge, depth, 0)
   windowFrame(k, -3.39, b.floor + 1.42, 0, 2.1, 1.66, 2, glass)
+  k.box(black, depth - 0.23, 3.33, 0.1, 0.13, 0.24, 0.14)
+  k.box(led, depth - 0.23, 3.32, 0.224, 0.28, 0.093, 0.13)
+  k.finish()
+
+  const shop = new Kit(root, 'Magasin sous le palier', half - 1, slab, 9.12, Math.PI / 2)
+  door(shop, 0, 0, 0, 1.66, 2.37)
+  shop.box(glass, 0, 1.32, 0.21, 1.43, 1.83, 0.038)
+  shop.box(black, 0, 1.32, 0.243, 0.07, 1.89, 0.044)
+  shop.box(steel, 0.52, 1.14, 0.284, 0.037, 0.42, 0.072)
+  shop.box(led, 0, 2.38, 0.118, 1.34, 0.038, 0.12)
+  shop.add('panel', textMat('MAGASIN', '#272b30', '#f6e3ba'), [0, 2.025, 0.275], [1.4, 0.225, 1])
+  shop.finish()
+}
+
+// The same round sign hangs above the hangar on both the paddock and service façades.
+function roundSigns(root: T.Group) {
   // Painted round sign, made locally without embedding a reference photo.
   const badge = paint(512, 512, (c) => {
     c.fillStyle = '#242729'
@@ -174,38 +197,36 @@ function serviceFacade(root: T.Group, glass: T.Material) {
     c.font = 'bold 40px Arial'
     c.fillText('R A C I N G', 256, 325)
   })
-  k.drum(steel, 3.8, 4.59, 0.096, 1.9, 0.129, [Math.PI / 2, 0, 0])
-  const disk = new T.Mesh(new T.CircleGeometry(0.907, 64), new T.MeshStandardMaterial({ map: badge }))
-  disk.position.set(3.8, 4.59, 0.166)
-  k.group.add(disk)
-  k.box(black, depth - 0.23, 3.33, 0.1, 0.13, 0.24, 0.14)
-  k.box(led, depth - 0.23, 3.32, 0.224, 0.28, 0.093, 0.13)
-  k.finish()
-
-  const shop = new Kit(root, 'Magasin sous le palier', half - 1, slab, 9.12, Math.PI / 2)
-  door(shop, 0, 0, 0, 1.66, 2.37)
-  shop.box(glass, 0, 1.32, 0.21, 1.43, 1.83, 0.038)
-  shop.box(black, 0, 1.32, 0.243, 0.07, 1.89, 0.044)
-  shop.box(steel, 0.52, 1.14, 0.284, 0.037, 0.42, 0.072)
-  shop.box(led, 0, 2.38, 0.118, 1.34, 0.038, 0.12)
-  shop.add('panel', textMat('MAGASIN', '#272b30', '#f6e3ba'), [0, 2.025, 0.275], [1.4, 0.225, 1])
-  shop.finish()
+  const face = new T.CircleGeometry(0.907, 64),
+    material = new T.MeshStandardMaterial({ map: badge })
+  for (const [name, x, z, yaw] of [
+    ['Enseigne paddock', half, -3.8, Math.PI / 2],
+    ['Enseigne stands', -half, b.bays[0], -Math.PI / 2],
+  ] as const) {
+    const k = new Kit(root, name, x, slab + 4.59, z, yaw)
+    k.drum(steel, 0, 0, 0.096, 1.9, 0.129, [Math.PI / 2, 0, 0])
+    const disk = new T.Mesh(face, material)
+    disk.position.z = 0.166
+    k.group.add(disk)
+    k.finish()
+  }
 }
 
 function stairs(k: Kit) {
   const start = depth + 1,
     total = b.deckEnd - start + 2.3,
-    stairX = b.deckRight + 0.81
+    width = b.liftWidth,
+    stairX = half + width / 2
   for (let i = 0; i < 19; i++) {
     const y = deck - ((i + 1) * b.floor) / 19,
       z = start + ((i + 0.5) * total) / 19
-    k.box('#626669', stairX, y, z, 1.58, 0.086, total / 19)
-    k.box('#2c3033', stairX, y - 0.03, z + 0.054, 1.57, 0.14, 0.06)
+    k.box('#626669', stairX, y, z, width, 0.086, total / 19)
+    k.box('#2c3033', stairX, y - 0.03, z + 0.054, width - 0.01, 0.14, 0.06)
   }
-  k.box('#aaa9a7', stairX, deck - 0.211, start - 0.48, 1.64, 0.425, 1.04)
-  k.box(black, stairX + 0.79, deck + 0.51, start - 0.48, 0.05, 1.06, 1.02)
-  k.box(steel, stairX + 0.79, deck + 1.057, start - 0.48, 0.06, 0.045, 1.02)
-  for (const x of [stairX - 0.77, stairX + 0.77]) {
+  k.box('#aaa9a7', stairX, deck - 0.211, start - 0.48, width, 0.425, 1.04)
+  k.box(black, stairX + width / 2 - 0.03, deck + 0.51, start - 0.48, 0.05, 1.06, 1.02)
+  k.box(steel, stairX + width / 2 - 0.03, deck + 1.057, start - 0.48, 0.06, 0.045, 1.02)
+  for (const x of [stairX - width / 2 + 0.03, stairX + width / 2 - 0.03]) {
     for (const dy of [-0.22, 0.47, 0.95]) {
       k.beam(black, [x, deck + dy, start], [x, slab + dy, start + total], dy < 0 ? 0.16 : 0.054, true)
     }
@@ -258,8 +279,9 @@ export function clubhouse(scene: T.Scene) {
   }
   shell(body, -half, half, slab, b.floor, -depth, depth, recess)
   serviceFacade(root, glass)
+  roundSigns(root)
   const lift = new Kit(root, 'Ascenseur')
-  shell(lift, half, half + 2.32, slab, top - slab, depth - 2.7, depth)
+  shell(lift, half, half + b.liftWidth, slab, top - slab, depth - 2.7, depth)
   lift.box(steel, half + 1.16, top + 0.063, depth - 1.35, 2.46, 0.132, 2.85)
   lift.box('#45494b', half + 1.16, top + 0.15, depth - 1.35, 2.33, 0.045, 2.72)
   for (const y of [slab, deck]) {
@@ -280,7 +302,7 @@ export function clubhouse(scene: T.Scene) {
   shell(body, -half + 0.25, half - 1, slab, b.floor, depth, 14.4)
   shell(upper, -half, half, deck, b.upper, -depth, depth)
   for (const [i, z] of b.bays.entries()) {
-    door(openings, -half, slab, z, i ? 3.5 : 3.25, i ? 2.91 : 2.9, true, true)
+    door(openings, -half, slab, z, i ? 3.5 : 3.25, i ? 2.91 : 2.9, true, i ? 'double' : 'garage')
     openings.add(
       'panel',
       textMat(i ? 'ATELIER' : 'HANGAR', '#eda13b', '#141618'),
@@ -378,9 +400,6 @@ export function clubhouse(scene: T.Scene) {
     for (let i = 0; i < 5; i++)
       apron.box('#c3bfb1', x, slab + 0.018, -10.8 + i * 2.38, 0.074, 0.025, 1.31)
   }
-  apron.box(pale, -11, slab * 0.5, 11.8, 0.21, slab + 0.12, 17.65)
-  apron.box(black, -11, slab + 1.11, 11.8, 0.049, 0.043, 17.65)
-  for (let i = 0; i < 13; i++) apron.box(black, -11, slab + 0.55, 3 + i * 1.46, 0.06, 1.14, 0.06)
   apron.box(tile, 1, slab + 0.005, 17.6, 20, 0.034, 6)
   for (let i = 0; i < b.stepCount; i++) {
     const h = slab * (1 - i / b.stepCount)

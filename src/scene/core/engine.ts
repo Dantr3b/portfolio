@@ -218,12 +218,15 @@ export function engine(canvas: HTMLCanvasElement, opt: Options) {
     const end = new T.Vector3(...v.eye),
       t1 = new T.Vector3(...v.target)
     const lift = intro ? 0 : Math.min(24, start.distanceTo(end) * 0.29)
-    let begin = 0
+    let last = 0,
+      elapsed = 0
     const duration = intro ? introSeconds * 1000 : Math.min(1850, 840 + start.distanceTo(end) * 6)
     status(intro ? 'intro' : 'moving')
     anim = (now) => {
-      if (!begin) begin = now
-      const raw = Math.min(1, (now - begin) / duration)
+      // A long frame, such as the first render, must not use up the animation.
+      if (last) elapsed += Math.min(now - last, 100)
+      last = now
+      const raw = Math.min(1, elapsed / duration)
       const f = raw * raw * (3 - 2 * raw)
       camera.position.lerpVectors(start, end, f)
       camera.position.y += lift * Math.sin(f * Math.PI)

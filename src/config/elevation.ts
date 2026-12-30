@@ -27,7 +27,8 @@ export function levelAt(worldX: number, worldZ: number) {
   const steps =
     1 - Math.min(1, Math.max(0, (z - building.stepsStart) / (building.tread * building.stepCount)))
   const apron = pits + (steps - pits) * smooth((x + 10.85) / 1.8)
-  const bank = 1 - smooth((z - 15.1 - 4 * smooth((x - 49) / 12)) / 5.5)
+  // The paddock platform ends at the fence line above the main track.
+  const bank = 1 - smooth((z - 21.7) / 5.5)
   const frontage = apron + (bank - apron) * smooth((x - 11.15) / 3.8)
   const ends = smooth((x + 149) / 22) * (1 - smooth((x - 51) / 17))
   return building.base * frontage * ends

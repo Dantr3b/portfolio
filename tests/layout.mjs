@@ -18,8 +18,8 @@ try {
   const road = curve(paths[3]).getSpacedPoints(325)
   for (const track of tracks) {
     const path = curve(track.points, track.loop)
-    const high = ['mini', 'junior'].includes(track.name)
-    const ramp = ['stands', 'sortie', 'paddock'].includes(track.name)
+    const high = ['mini', 'junior', 'stands-enfant'].includes(track.name)
+    const ramp = ['stands', 'sortie', 'paddock', 'retour-paddock'].includes(track.name)
     for (let i = 0; i <= 1000; i++) {
       const t = i / 1000
       const p = path.getPointAt(t),
@@ -47,6 +47,8 @@ try {
     [-15, 23],
     [23, 10],
     [49, 14.5],
+    [14, 20.5],
+    [38, 20],
   ])
     check(levelAt(...local(x, z)), top, 'upper platform')
   check(levelAt(...local(0, building.stepsStart)), top, 'first step')

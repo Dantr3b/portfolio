@@ -1,12 +1,25 @@
 # Gabin Rolland-Bertrand · Circuit de la Sarrée
 
-Portfolio personnel, livraison de validation des phases 0 à 2. La scène représente l'extérieur du site de Fun Kart au Bar-sur-Loup. Les repères des salles montrent leurs accès et indiquent que les intérieurs sont à venir. Les karts sont stationnés. Le CV, les coordonnées, les liens professionnels, les fiches détaillées et les résultats restent à compléter.
+Portfolio personnel sous la forme d'une visite 3D du circuit de karting Fun Kart, au Bar-sur-Loup. On explore le site librement, en français ou en anglais, et chaque lieu présente une partie de mon parcours entre développement logiciel et sport automobile.
 
-![Vue extérieure de validation](docs/vue-generale.jpg)
+![Vue générale du circuit en 3D](docs/vue-generale.jpg)
+
+- Huit lieux à visiter, dont le hangar, l'accueil, le podium, le paddock et les circuits.
+- Bâtiment, pistes, stands et paddock modélisés dans le code d'après des photos du site, sans fichier 3D externe.
+- Navigation à la souris, au clavier ou au doigt, sur ordinateur et sur mobile.
+- Guide en HTML pour consulter les textes sans la 3D.
+
+Construit avec React, TypeScript, Three.js et Vite.
+
+**État du projet :** l'extérieur du site est en place. Les intérieurs, les fiches de projets, les résultats, le CV et les coordonnées restent à ajouter.
+
+| Le paddock | Le plan du circuit |
+| --- | --- |
+| ![Paddock avec ses karts](docs/paddock.jpg) | ![Circuit vu du dessus](docs/plan.jpg) |
 
 ## Démarrer
 
-Installer Node.js 22.12 ou plus récent et npm. La livraison a été vérifiée sous Windows avec Node.js 24.11.1. Depuis la racine du dossier, exécuter les commandes suivantes.
+Installer Node.js 22.12 ou plus récent et npm. Le projet a été vérifié sous Windows avec Node.js 24.11.1. Depuis la racine du dossier, exécuter les commandes suivantes.
 
 ```sh
 npm ci
@@ -23,7 +36,7 @@ Ouvrir [la visite en français](http://127.0.0.1:5173/fr) ou [la visite en angla
 | `npm run preview` | Prévisualisation du dernier build |
 | `npm test` | Contrôle géométrique des deux niveaux puis test du build existant avec Playwright et Chrome installé. Le test démarre et arrête son serveur local. Pour Edge, définir `$env:BROWSER_CHANNEL = 'msedge'` sous PowerShell. |
 
-## Explorer et valider
+## Explorer la scène
 
 - Cliquer sur la miniature de piste en bas à droite ou ouvrir [le plan général](http://127.0.0.1:5173/fr#map). Le bouton en forme d'œil permet de masquer les repères. Une [capture du plan](docs/plan.jpg) est disponible hors ligne.
 - Glisser avec le bouton gauche pour tourner, avec le droit pour déplacer la cible, et utiliser la molette pour zoomer. Sur écran tactile, utiliser un doigt pour tourner et deux pour rapprocher ou décaler la vue.

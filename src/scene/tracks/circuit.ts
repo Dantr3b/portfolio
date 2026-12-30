@@ -2,7 +2,22 @@ import * as T from 'three'
 import { Kit, random, tile, paint } from '../core/kit'
 import { levelAt } from '../../config/elevation'
 import { paths, plan, surfaces, type Point } from '../../config/site-layout'
-import { tracks, blue } from '../../config/track-layouts'
+import {
+  tracks,
+  blue,
+  pitPavement,
+  pitWalls,
+  paddockGround,
+  paddockIsland,
+  paddockKerb,
+  paddockPassage,
+  paddockVerge,
+  paddockYard,
+  grandPits,
+  juniorPits,
+  pitGravel,
+  tyreWalls,
+} from '../../config/track-layouts'
 import { aggregate } from '../environment/materials'
 import type { Graphics } from '../../config/graphics-settings'
 
@@ -189,22 +204,90 @@ export function circuit(scene: T.Scene, g: Graphics) {
   })
   blue.forEach((a) => area(batch.group, a, 0.013, runoff))
   const r = random(122)
+  type Barrier = 'tyres' | 'blocks' | 'rail'
+  function barrier(line: T.Vector3[], kind: Barrier, mini = false) {
+    line.forEach((p, j) => {
+      p.y = levelAt(p.x, p.z)
+      if (!j) return
+      const last = line[j - 1]
+      const d = p.distanceTo(last),
+        mid = p.clone().lerp(last, 0.5)
+      const yaw = Math.atan2(last.z - p.z, p.x - last.x)
+      const { x, y: base, z } = mid
+      const rotation: [number, number, number] = [
+        0,
+        yaw,
+        Math.atan2(p.y - last.y, Math.hypot(p.x - last.x, p.z - last.z)),
+      ]
+      if (kind === 'tyres') {
+        for (let k = 0; k < 2; k++)
+          batch.add(
+            'rod',
+            r() > 0.5 ? '#2a2929' : '#33312f',
+            [x, base + 0.16 + k * 0.245, z],
+            [0.76, 0.24, 0.76],
+          )
+      } else if (kind === 'blocks') {
+        const color = j % 2 ? '#e7e2db' : '#cc3035'
+        batch.box(color, x, base + 0.28, z, d + 0.012, 0.48, 0.46, rotation)
+        batch.box(color, x, base + 0.55, z, d * 0.97, 0.135, 0.34, rotation)
+        if (g.detail > 0.55) batch.box('#44403e', x, base + 0.067, z, d, 0.09, 0.48, rotation)
+      } else {
+        batch.box(
+          mini ? '#efede6' : '#c3c0bd',
+          x,
+          base + (mini ? 0.185 : 0.32),
+          z,
+          d + 0.03,
+          mini ? 0.21 : 0.43,
+          0.13,
+          rotation,
+        )
+        if (!mini || j % 4 === 0)
+          batch.box('#383c40', p.x, p.y + (mini ? 0.17 : 0.28), p.z, 0.1, mini ? 0.34 : 0.58, 0.1)
+      }
+    })
+  }
+  area(batch.group, pitPavement, 0.02, paved)
+  for (const { points, loop } of pitWalls) {
+    const path = curve(points, loop)
+    barrier(path.getSpacedPoints(Math.round(path.getLength() / 1.65)), 'blocks')
+  }
+  const asphalt = new T.MeshLambertMaterial({ map: roadMap, color: '#a3a6ab' })
+  const verge = new T.MeshLambertMaterial({ map: dirtMap, color: '#b98c68' })
+  area(batch.group, paddockVerge, 0.008, verge)
+  area(batch.group, pitGravel, 0.006, new T.MeshLambertMaterial({ map: dirtMap, color: '#fff6e8' }))
+  area(batch.group, grandPits, 0.008, paved)
+  area(batch.group, juniorPits, 0.008, paved)
+  area(batch.group, paddockYard, 0.012, asphalt)
+  area(batch.group, paddockPassage, 0.014, paved)
+  area(batch.group, paddockGround, 0.016, paved)
+  ribbon(batch.group, sample(curve(paddockKerb), 0.6), -0.75, 0.75, 0.03, kerb, 2.4)
+  const island = curve(paddockIsland, true)
+  barrier(island.getSpacedPoints(Math.round(island.getLength() / 1.4)), 'blocks')
+  for (const line of tyreWalls) {
+    const tyres = curve(line)
+    barrier(tyres.getSpacedPoints(Math.round(tyres.getLength() / 0.75)), 'tyres')
+  }
   tracks.forEach((track, index) => {
     const path = curve(track.points, track.loop)
     const mini = track.name === 'mini'
-    const ramp = ['stands', 'sortie', 'paddock'].includes(track.name)
+    const ramp = ['stands', 'sortie', 'paddock', 'retour-paddock'].includes(track.name)
     const nodes = sample(path, mini ? 0.18 : ramp ? 0.36 : (track.width < 5 ? 0.45 : 0.74) / g.detail)
     const w = track.width / 2,
       y = 0.053 - index * 0.003
-    ribbon(batch.group, nodes, -w, w, y, mini ? pale : paved, 8, ramp ? 10 : 1)
+    ribbon(batch.group, nodes, -w, w, y, mini || track.dark ? pale : paved, 8, ramp ? 10 : 1)
     if (mini) miniMarkings(batch, path, track.points, track.width)
-    if (index < 4 || index === 8) {
+    if (index < 4 || track.edges !== undefined) {
+      const painted = nodes.filter((v) => v.u >= (track.edges ?? 0))
       for (const side of [-1, 1]) {
-        ribbon(batch.group, nodes, side * w - 0.045, side * w + 0.045, y + 0.014, white)
+        ribbon(batch.group, painted, side * w - 0.045, side * w + 0.045, y + 0.014, white)
         if (index < 3) {
           const curbWidth = Math.min(0.62, w * 0.19)
           const width = (v: Node) =>
-            w + curbWidth * T.MathUtils.smoothstep(Math.abs(v.turn), 0.048, 0.19)
+            track.openings?.some(([a, b, s]) => s === side && v.u >= a && v.u <= b)
+              ? w
+              : w + curbWidth * T.MathUtils.smoothstep(Math.abs(v.turn), 0.048, 0.19)
           ribbon(
             batch.group,
             nodes,
@@ -231,68 +314,31 @@ export function circuit(scene: T.Scene, g: Graphics) {
     }
     track.runoffs?.forEach(([a, b, side, size]) => {
       const s = nodes.filter((n) => n.u >= a && n.u <= b)
+      const bulge = (v: Node) => Math.sin((Math.PI * (v.u - a)) / (b - a))
       ribbon(
         batch.group,
         s,
-        (v) => (side === 1 ? w - 0.01 : -w - size * Math.sin((Math.PI * (v.u - a)) / (b - a))),
-        (v) => (side === 1 ? w + size * Math.sin((Math.PI * (v.u - a)) / (b - a)) : -w + 0.01),
-        y + 0.002,
+        (v) => (side === 1 ? w - 0.01 : -w - Math.max(size, 0) * bulge(v)),
+        (v) => (side === 1 ? w + size * bulge(v) : -w + 0.01 + Math.max(-size, 0) * bulge(v)),
+        y + (size < 0 ? 0.0125 : 0.002),
         runoff,
       )
     })
-    track.walls?.forEach(([start, end, side, kind]) => {
+    track.walls?.forEach(([start, end, side, kind, gap]) => {
       const spacing = mini ? 0.39 : kind === 'tyres' ? 0.75 : kind === 'blocks' ? 1.65 : 2.1
       const count = Math.ceil((path.getLength() * (end - start)) / spacing)
-      let last: T.Vector3 | undefined
+      const line: T.Vector3[] = []
       for (let j = 0; j <= count; j++) {
         const u = start + ((end - start) * j) / count
         const p = path.getPointAt(u),
           t = path.getTangentAt(u)
         const offset =
-          side * (w + (index === 3 ? 0.19 : index === 2 ? 0.55 : kind === 'tyres' ? 2.4 : 1.55))
+          side * (w + (gap ?? (index === 3 ? 0.19 : index === 2 ? 0.55 : kind === 'tyres' ? 2.4 : 1.55)))
         p.x -= t.z * offset
         p.z += t.x * offset
-        p.y = levelAt(p.x, p.z)
-        if (last) {
-          const d = p.distanceTo(last),
-            mid = p.clone().lerp(last, 0.5)
-          const yaw = Math.atan2(last.z - p.z, p.x - last.x)
-          const { x, y: base, z } = mid
-          const rotation: [number, number, number] = [
-            0,
-            yaw,
-            Math.atan2(p.y - last.y, Math.hypot(p.x - last.x, p.z - last.z)),
-          ]
-          if (kind === 'tyres') {
-            for (let k = 0; k < 2; k++)
-              batch.add(
-                'rod',
-                r() > 0.5 ? '#2a2929' : '#33312f',
-                [x, base + 0.16 + k * 0.245, z],
-                [0.76, 0.24, 0.76],
-              )
-          } else if (kind === 'blocks') {
-            const color = j % 2 ? '#e7e2db' : '#cc3035'
-            batch.box(color, x, base + 0.28, z, d + 0.012, 0.48, 0.46, rotation)
-            batch.box(color, x, base + 0.55, z, d * 0.97, 0.135, 0.34, rotation)
-            if (g.detail > 0.55) batch.box('#44403e', x, base + 0.067, z, d, 0.09, 0.48, rotation)
-          } else {
-            batch.box(
-              mini ? '#efede6' : '#c3c0bd',
-              x,
-              base + (mini ? 0.185 : 0.32),
-              z,
-              d + 0.03,
-              mini ? 0.21 : 0.43,
-              0.13,
-              rotation,
-            )
-            if (!mini || j % 4 === 0)
-              batch.box('#383c40', p.x, p.y + (mini ? 0.17 : 0.28), p.z, 0.1, mini ? 0.34 : 0.58, 0.1)
-          }
-        }
-        last = p
+        line.push(p)
       }
+      barrier(line, kind, mini)
     })
   })
   const grid = plan([1263, 858])
