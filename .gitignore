@@ -1,0 +1,8 @@
+node_modules/
+dist/
+references/
+.analysis/
+tmp/
+*.local
+*.log
+.DS_Store
