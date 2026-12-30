@@ -4,11 +4,13 @@ import {
   paddock as p,
   site,
   building,
+  local,
   plan,
-  miniBorder,
   trackFenceZ,
   type Point,
 } from '../../config/site-layout'
+import { levelAt } from '../../config/elevation'
+import { paddockBlocks, paddockFence, paddockWalls, pitCanopy, pitFence, pitQueues } from '../../config/track-layouts'
 import { olive, oliveLeaves } from '../environment/landscape'
 import { aggregate } from '../environment/materials'
 import { kart, van } from './vehicles'
@@ -31,9 +33,10 @@ function fence(
   k.add('panel', mesh, [0, h / 2, 0], [width, h, 1])
   k.place()
 }
-function flag(k: Kit, x: number, z: number, h: number, m: T.Material) {
-  k.beam('#babcb9', [x, 0.04, z], [x, h, z], 0.059)
-  k.drum(steel, x, 0.15, z, 0.571, 0.213)
+function flag(k: Kit, x: number, z: number, h: number, m: T.Material, y = 0) {
+  h += y
+  k.beam('#babcb9', [x, y + 0.04, z], [x, h, z], 0.059)
+  k.drum(steel, x, y + 0.15, z, 0.571, 0.213)
   const g = new T.PlaneGeometry(1.46, 0.92, 18, 4),
     pos = g.getAttribute('position')
   for (let i = 0; i < pos.count; i++) {
@@ -70,68 +73,46 @@ export function grounds(scene: T.Scene) {
   })
   const karts = new Kit(k.group, 'Karts stationnés')
   const colors = ['#d9ef28', '#00a4c6', '#ed6c20', '#de2939']
-  const pavement = new T.MeshStandardMaterial({ map: tile(aggregate('road'), 5, 2), roughness: 0.89 })
   const gravel = new T.MeshStandardMaterial({ map: tile(aggregate('concrete'), 4, 1.6) })
-  k.box(pavement, 32.75, -0.068, 5.5, 35.5, 0.154, 19)
   lower.box(gravel, 1.3, -0.043, 27.86, 20.9, 0.142, 8.86)
-  const first = p.x - 4
-  for (let i = 0; i <= p.spaces; i++) {
-    const x = first + i * p.pitch
-    k.box(light, x, 0.03, p.z, 0.062, 0.015, 5.94)
-    if (i === p.spaces) break
-    k.box(light, x + 1.265, 0.03, p.z - 2.95, 2.56, 0.015, 0.055)
-    if ([0, 2, 3, 7, 9].includes(i))
-      van(
-        k,
-        shade,
-        i === 2 ? '#41474c' : i === 7 ? '#aaa8a1' : '#ebeae6',
-        x + 1.28,
-        p.z - 0.37,
-        0.018,
-        i === 3 || i === 9,
-      )
-  }
-  for (const i of [0, 1, 3, 4]) k.box('#d2cdc4', 14.84, 0.31, 0.81 + i * 2.88, 0.33, 0.62, 2.78)
-  // Low walls enclose the service area behind the hall.
-  k.box(light, 1.42, 0.36, -12.23, 12.22, 0.72, 0.24)
-  k.box(light, 7.5, 0.36, -10.06, 0.24, 0.72, 4.56)
-  k.box(light, -4.58, 0.36, -10.96, 0.24, 0.72, 2.67)
+  // Kart spaces along the low walls and across the aisle, left free of vehicles.
+  for (let i = 0; i <= 9; i++) k.box(light, p.row + i * p.pitch, 0.024, 14.55, 0.07, 0.012, 2.9)
+  for (let i = 0; i <= 4; i++) k.box(light, p.row - 0.5 + i * 2, 0.024, 19.2, 0.07, 0.012, 2.9)
+  for (let i = 0; i <= 3; i++) k.box(light, 36.9 + i * 1.9, 0.024, 13.9, 0.07, 0.012, 2.6)
+  k.box(light, p.row + 4.5 * p.pitch, 0.024, 16, 9 * p.pitch, 0.012, 0.07)
+  k.box(light, p.row + 3.5, 0.024, 17.75, 8, 0.012, 0.07)
+  k.box(light, 36, 0.024, 16.6, 0.13, 0.012, 7.4)
   van(k, shade, '#d7dadc', -12.5, -11.8, Math.PI * 0.56)
   van(k, shade, '#404650', -11.6, -22, -0.06)
   van(k, shade, '#ede9de', -8.49, -22.12, 0.1)
-  for (const x of [-3.61, -2.14, -0.67]) {
-    k.box('#38514a', x, 0.52, -11.57, 1.27, 1, 0.88)
-    k.box('#303735', x, 1.06, -11.57, 1.32, 0.097, 0.94)
-  }
   for (const i of [1, 2, 3]) {
-    kart(karts, shade, colors[i], 23 + i * 2.15, 4.93, Math.PI * 0.79)
+    const x = p.row + (3.5 + i) * p.pitch
+    kart(karts, shade, colors[i], x, 14.7, 0)
     for (let j = 0; j < 4; j++)
-      k.add('tube', '#232328', [24 + i * 2.15, 0.15 + j * 0.195, 4.79], [0.63, 0.67, 0.63])
+      k.add('tube', '#232328', [x + 0.5, 0.15 + j * 0.195, 12.8], [0.63, 0.67, 0.63])
   }
-  for (const x of [-5.58, -1.83]) {
-    lower.box('#9b886e', x, 0.26, 28.03, 2.09, 0.51, 1.55)
-    lower.box('#68563c', x, 0.536, 28.03, 1.82, 0.03, 1.27)
+  const treeZ = 26.2
+  for (const x of [4.4, 8.6]) {
+    lower.box('#9b886e', x, 0.26, treeZ, 2.09, 0.51, 1.55)
+    lower.box('#68563c', x, 0.536, treeZ, 1.82, 0.03, 1.27)
     for (let i = 0; i < 6; i++)
       for (const s of [-1, 1])
         lower.box(
           i % 2 ? '#c5b497' : '#b9a485',
           x - 0.858 + 0.345 * i,
           0.298,
-          28.03 + s * 0.712,
+          treeZ + s * 0.712,
           0.34,
           0.54,
           0.173,
         )
-    for (const s of [-1, 1]) lower.box('#d2c19f', x + s * 0.969, 0.298, 28.03, 0.141, 0.54, 1.55)
-    olive(lower, x, 28.03, 0.554, leaves)
-    lower.add('panel', shade, [x, 0.047, 28.03], [3.54, 2.78, 1], [-Math.PI / 2, 0, 0])
+    for (const s of [-1, 1]) lower.box('#d2c19f', x + s * 0.969, 0.298, treeZ, 0.141, 0.54, 1.55)
+    olive(lower, x, treeZ, 0.554, leaves)
+    lower.add('panel', shade, [x, 0.047, treeZ], [3.54, 2.78, 1], [-Math.PI / 2, 0, 0])
   }
   fence(lower, net, 1.55, trackFenceZ, 19.4, 0)
   fence(lower, net, 11.25, 26.55, 6, Math.PI / 2)
-  fence(k, net, -13.52, 15.2, 15, -1.23)
   fence(lower, net, -8.55, 26.55, 6.05, -1.44)
-  fence(k, net, 32, 14, 36, 0)
-  fence(k, net, 1.42, -12.23, 12.22, 0, 0.72, 0.83)
   const flagMat = new T.MeshStandardMaterial({
     map: paint(256, 128, (c) => {
       c.fillStyle = '#202326'
@@ -142,9 +123,14 @@ export function grounds(scene: T.Scene) {
     }),
   })
   flagMat.side = T.DoubleSide
-  for (let i = 0; i < 3; i++) flag(k, first + (1.5 + i) * p.pitch, p.z + 4.51, 5.24 + i * 0.15, flagMat)
+  // On the grass bank between the paddock and the main track.
+  for (let i = 0; i < 3; i++) {
+    const x = 27 + i * 3.9,
+      z = 25.4
+    flag(k, x, z, 5.24 + i * 0.15, flagMat, levelAt(...local(x, z)) - building.base)
+  }
   // Covered walkway by pit entry.
-  k.place(-13.55, 0.05, 14.61, -1.26)
+  k.place(-12.6, 0.05, 11.1, -1.26)
   for (const s of [-1, 1]) {
     k.box('#323435', 0, 2.56, s * 0.6, 11.86, 0.091, 1.32, [s * 0.34, 0, 0])
     for (let i = 0; i < 6; i++) {
@@ -174,12 +160,6 @@ export function grounds(scene: T.Scene) {
         i * 0.484,
       )
   }
-  for (let j = 0; j < 8; j++) {
-    const z = 8.32 + 2.075 * j,
-      x = -19.92 + (z - 8.32) * 0.37
-    kart(karts, shade, colors[j % 2], x, z, 0.39)
-    if (j < 5) kart(karts, shade, colors[0], x - 2.01, z + 0.33, 0.37)
-  }
   // Add soft creases at the bottom of the façades.
   const ao = new T.MeshBasicMaterial({
     map: paint(128, 128, (c) => {
@@ -197,6 +177,16 @@ export function grounds(scene: T.Scene) {
   k.add('panel', ao, [-9.35, 0.03, 3], [21.5, 2.16, 1], [-Math.PI / 2, -Math.PI / 2, 0])
   k.add('panel', ao, [0, building.floor + 0.02, 8.58], [16.79, 1.62, 1], [-Math.PI / 2, 0, 0])
   const pad = new Kit(scene, 'Accès et stationnement', 0, building.base)
+  // Two slanted rows in the kart park, noses towards the pit exit.
+  const parked = new Kit(pad.group, 'Karts aux stands')
+  for (const [u, v, count] of [
+    [828.5, 465.5, 6],
+    [839, 470, 5],
+  ])
+    for (let j = 0; j < count; j++) {
+      const [x, z] = plan([u - 2.77 * j, v + 6.85 * j])
+      kart(parked, shade, colors[(j + count) % 2], x, z, 1.185)
+    }
   function perimeter(points: Point[], h: number) {
     for (let i = 1; i < points.length; i++) {
       const [x, z] = plan(points[i - 1]),
@@ -226,8 +216,67 @@ export function grounds(scene: T.Scene) {
     ],
     1.61,
   )
-  // Leave the short edge by the building open to the grid.
-  perimeter(miniBorder, 1.29)
+  for (const line of pitFence) perimeter(line, 1.46)
+  // Each kart faces the one in front of it.
+  pitQueues.forEach((queue, q) =>
+    queue.forEach((point, i) => {
+      const [x, z] = plan(point),
+        [ax, az] = plan(queue[Math.max(0, i - 1)]),
+        [bx, bz] = plan(queue[Math.max(1, i)])
+      const y = levelAt(x, z) - building.base
+      kart(parked, shade, colors[(i + q) % colors.length], x, z, Math.atan2(ax - bx, az - bz), y)
+    }),
+  )
+  // Metal canopy of the main track pits, on the lower level.
+  const [cx, cz] = plan(pitCanopy.center)
+  pad.place(cx, -building.base, cz, pitCanopy.yaw)
+  for (const s of [-1, 1]) {
+    const w = pitCanopy.width / 2
+    pad.box('#c4c9ca', 0, 2.84, (s * w) / 2, pitCanopy.length, 0.09, w, [s * 0.05, 0, 0])
+    pad.box(steel, 0, 2.7, s * (w - 0.12), pitCanopy.length, 0.16, 0.1)
+    for (let i = 0; i <= 14; i++)
+      pad.box('#a9afb1', (i / 14 - 0.5) * (pitCanopy.length - 0.1), 2.895, (s * w) / 2, 0.05, 0.035, w, [
+        s * 0.05,
+        0,
+        0,
+      ])
+    for (let i = 0; i < 4; i++)
+      pad.box(steel, (i / 3 - 0.5) * (pitCanopy.length - 0.4), 1.34, s * (w - 0.12), 0.1, 2.68, 0.1)
+  }
+  pad.place()
+  // Split each run so that it follows the slope down to the track.
+  function along(
+    points: Point[],
+    step: number,
+    each: (x: number, z: number, length: number, yaw: number, y: number) => void,
+  ) {
+    for (let i = 1; i < points.length; i++) {
+      const [x, z] = plan(points[i - 1]),
+        [xx, zz] = plan(points[i])
+      const length = Math.hypot(xx - x, zz - z),
+        n = Math.ceil(length / step)
+      for (let j = 0; j < n; j++) {
+        const t = (j + 0.5) / n,
+          u = x + (xx - x) * t,
+          v = z + (zz - z) * t
+        each(u, v, length / n, Math.atan2(z - zz, xx - x), levelAt(u, v) - building.base)
+      }
+    }
+  }
+  for (const line of paddockFence)
+    along(line, 2.39, (x, z, length, yaw, y) => fence(pad, net, x, z, length, yaw, y))
+  for (const { points, rail } of paddockWalls)
+    along(points, 1.5, (x, z, length, yaw, y) => {
+      pad.box('#d2cdc4', x, y + 0.24, z, length + 0.1, 0.72, 0.24, yaw)
+      if (!rail) return
+      pad.box(steel, x, y + 1.12, z, length + 0.03, 0.05, 0.05, yaw)
+      pad.box(steel, x, y + 0.86, z, length + 0.03, 0.035, 0.035, yaw)
+      pad.box(steel, x, y + 0.86, z, 0.05, 0.52, 0.05, yaw)
+    })
+  for (const block of paddockBlocks) {
+    const [x, z] = plan(block)
+    pad.box('#cfcac0', x, 0.27, z, 0.62, 0.56, 0.62, 0.2)
+  }
   for (const a of [
     [399, 697],
     [352, 569],
@@ -252,6 +301,7 @@ export function grounds(scene: T.Scene) {
   }
   k.finish()
   karts.finish()
+  parked.finish()
   pad.finish()
   lower.finish()
 }

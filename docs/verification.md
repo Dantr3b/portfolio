@@ -18,11 +18,11 @@ Le dernier passage de `npm test` a mesuré les cadences moyennes suivantes sur u
 
 | Surface du canvas | Qualité | Images par seconde |
 | --- | --- | ---: |
-| 1 366 × 768 | Automatique | 154,0 |
-| 1 366 × 768 | Faible | 166,8 |
-| 390 × 844 en émulation tactile | Automatique | 192,2 |
+| 1 366 × 768 | Automatique | 147,0 |
+| 1 366 × 768 | Faible | 157,9 |
+| 390 × 844 en émulation tactile | Automatique | 190,6 |
 
-Environ 3,94 secondes entre le début de la navigation locale et les commandes disponibles après clic automatisé sur le saut d'introduction. Cette durée inclut la génération des textures, le démarrage de WebGL, le clic et l'attente des polices. Elle ne constitue pas un score Lighthouse. La fréquence mesurée en mode sans interface peut dépasser la fréquence de rafraîchissement d'un écran.
+Environ 3,86 secondes entre le début de la navigation locale et les commandes disponibles après clic automatisé sur le saut d'introduction. Cette durée inclut la génération des textures, le démarrage de WebGL, le clic et l'attente des polices. Elle ne constitue pas un score Lighthouse. La fréquence mesurée en mode sans interface peut dépasser la fréquence de rafraîchissement d'un écran.
 
 ## Limites de validation
 

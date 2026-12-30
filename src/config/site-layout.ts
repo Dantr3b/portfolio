@@ -14,7 +14,8 @@ export const building = {
   upper: 3.12,
   deckEnd: 16.2,
   deckLeft: -9.75,
-  deckRight: 9.55,
+  deckRight: 8.4,
+  liftWidth: 2.32,
   stepsStart: 20.6,
   stepCount: 6,
   tread: 0.48,
@@ -32,7 +33,7 @@ export function at(x: number, y: number, z: number): XYZ {
 }
 export const trackFenceZ = 29.55
 export const podium = { x: 4.7, z: trackFenceZ + 0.24, yaw: 0, width: 5.35, height: 3.35 }
-export const paddock = { x: 26, z: 10, spaces: 11, pitch: 2.55 }
+export const paddock = { x: 26, z: 16.6, row: 14, pitch: 2.3 }
 export const accessTrees: Point[] = [
   [512, 694],
   [584, 644],
@@ -42,7 +43,7 @@ export const accessTrees: Point[] = [
   [636, 286],
   [572, 222],
   [1132, 213],
-  [1115, 305],
+  [1104, 311],
   [622, 874],
   [749, 873],
   [432, 286],
@@ -54,6 +55,7 @@ export const accessTrees: Point[] = [
   [545, 246],
   [608, 853],
   [516, 745],
+  [1146, 280],
 ]
 export const paths: Point[][] = [
   [
@@ -117,7 +119,7 @@ export const paths: Point[][] = [
     [2070, 455],
   ],
 ]
-// Projected perimeter of the small loop between the service road and the car park.
+// Ground area of the small loop between the service road and the car park.
 export const miniBorder: Point[] = [
   [760, 402.8],
   [742, 402.1],
@@ -199,7 +201,7 @@ export const surfaces: { color: string; points: Point[] }[] = [
     points: [
       [626, 594],
       [807, 501],
-      [841, 549],
+      [814, 556],
       [654, 630],
     ],
   },
@@ -214,4 +216,19 @@ export const surfaces: { color: string; points: Point[] }[] = [
     ],
   },
   { color: '#a78669', points: miniBorder },
+  // Service corridor between the junior track and the kart park.
+  {
+    color: '#8c8984',
+    points: [
+      [778, 432],
+      [830, 440],
+      [822, 460],
+      [811, 478],
+      [807, 496],
+      [811, 513],
+      [797, 512],
+      [789, 490],
+      [783, 468],
+    ],
+  },
 ]

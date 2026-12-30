@@ -8,7 +8,7 @@ Les fonctions `local(x,z)` et `at(x,y,z)` appliquent la rotation du bâtiment de
 
 ## Tracés et protections
 
-Les courbes de Catmull-Rom centripètes passent par les points saisis. Les bandes sont générées avec des normales dans le plan horizontal. Les quatre boucles `grand`, `ouest`, `junior` et `mini` sont complétées par sept voies ouvertes. Les points après la limite droite de l'image sont dans le même repère extrapolé.
+Les courbes de Catmull-Rom centripètes passent par les points saisis. Les bandes sont générées avec des normales dans le plan horizontal. Les quatre boucles `grand`, `ouest`, `junior` et `mini` sont complétées par dix voies ouvertes. Les points après la limite droite de l'image sont dans le même repère extrapolé.
 
 - `runoffs` utilise le début et la fin entre 0 et 1, le côté −1 ou +1 et la largeur maximale.
 - `walls` utilise les mêmes bornes, le côté et un type parmi `blocks`, `tyres` et `rail`.
@@ -21,13 +21,19 @@ Les courbes de Catmull-Rom centripètes passent par les points saisis. Les bande
 
 | Partie | Hauteur de référence |
 | --- | --- |
-| Grande piste et boucle intermédiaire (`ouest`) | 0 m |
-| Bâtiment, piste enfant (`junior`), mini-piste, stands intermédiaires et paddock | +1,04 m |
-| Accès `stands`, `sortie` et liaison `paddock` | Départ haut puis descente vers la piste |
+| Grande piste, ses stands et boucle intermédiaire (`ouest`) | 0 m |
+| Bâtiment, piste enfant (`junior`), mini-piste, stands enfant et intermédiaires, paddock | +1,04 m |
+| Voies `stands`, `sortie`, `paddock` et `retour-paddock` | Départ haut puis descente vers la piste |
 
-La valeur `building.base` reprend la hauteur estimée des six marches du parvis. Les pentes sont interpolées, sans relevé topographique. Les tracés de la mini-piste et de sa clôture sont respectivement dans `track-layouts.ts` et `site-layout.ts`. La largeur conservée est de 2,35 m. L’ouverture est tournée vers le bâtiment. Le podium reprend l’axe du grillage `trackFenceZ`. Ses trois marches se trouvent du côté +Z, face à la piste.
+La valeur `building.base` reprend la hauteur estimée des six marches du parvis. Les pentes sont interpolées, sans relevé topographique. Les tracés de la mini-piste et de son emprise au sol, sans clôture, sont respectivement dans `track-layouts.ts` et `site-layout.ts`. La largeur conservée est de 2,35 m. Le podium reprend l’axe du grillage `trackFenceZ`. Ses trois marches se trouvent du côté +Z, face à la piste.
 
-La façade côté paddock comporte les sorties de l’atelier et du hangar en retrait, une fenêtre haute, une enseigne redessinée, un ascenseur et la devanture du magasin sous le palier. Ces ouvertures complètent les baies de service côté stands. Les portes d’ascenseur et les accès sont statiques.
+Les stands de la piste intermédiaire suivent la vue verticale : parc à karts fermé par des blocs, entrée à gauche (`sortie` de la piste), îlot triangulaire et voie `stands` le long de l’auvent. Leur sol, leurs blocs et leur grillage sont définis par `pitPavement`, `pitWalls` et `pitFence` dans `track-layouts.ts`. Ils sont décalés de quelques mètres par endroits pour s’ajuster au parvis modélisé.
+
+Les stands de la grande piste comprennent un auvent métallique, une file de karts, la voie `stands-grand` entre deux rangées de blocs et la sortie `sortie-grand`. Ceux de la piste enfant (`stands-enfant`) longent son premier virage. Leurs sols (`grandPits`, `juniorPits`), leurs karts (`pitQueues`) et les murs de pneus (`tyreWalls`) sont dans `track-layouts.ts`.
+
+Le paddock suit aussi la vue verticale : murets, places pour karts sans véhicule, grillage au sud et passage vers le podium. La route se sépare autour d’un îlot de blocs. La voie `paddock` rejoint la grande piste, la voie `retour-paddock` en revient. La bande bleue de ce virage est peinte sur la piste. Les contours `paddock…` se trouvent dans `track-layouts.ts`. La plateforme haute s’arrête à la ligne du grillage.
+
+La façade côté paddock comporte les portes fermées de l’atelier (deux vantaux battants) et du hangar (porte à lames), identiques côté stands, une fenêtre haute, une enseigne redessinée, un ascenseur et la devanture du magasin sous le palier. Ces ouvertures complètent les baies de service côté stands. L’enseigne ronde est reprise au-dessus du hangar côté stands. L’escalier extérieur reprend la largeur de la cage d’ascenseur (`building.liftWidth`). Les portes d’ascenseur et les accès sont statiques.
 
 ## Calage local
 
